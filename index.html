@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffffff">
+<title>推し活管理</title>
+<style>
+:root{
+  --text:#2b2b2b;
+  --text-sub:#767676;
+  --line:#333333;
+  --line-soft:#dcdcdc;
+  --bg:#ffffff;
+  --sat:#1e88e5;
+  --sun:#e53935;
+  --accent:#b33a3a;
+  --radius:12px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  background:#e9e9e9;
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  font-size:14px;line-height:1.6;
+  -webkit-text-size-adjust:100%;
+}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;font-size:16px;}
+
+/* ---------- shell : スマホ縦画面に収める ---------- */
+#app{
+  max-width:430px;
+  min-height:100vh;
+  min-height:100dvh;
+  margin:0 auto;
+  background:var(--bg);
+  display:flex;flex-direction:column;
+  box-shadow:0 0 24px rgba(0,0,0,.08);
+  position:relative;
+  overflow:hidden;
+}
+#topbar{
+  flex:0 0 auto;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:calc(env(safe-area-inset-top) + 8px) 12px 6px;
+  background:var(--bg);
+}
+#topbar .brand{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--text-sub);}
+#topbar .tools{display:flex;gap:4px;}
+.icon-btn{
+  background:none;border:none;padding:5px 7px;font-size:16px;line-height:1;
+  border-radius:8px;color:var(--text);
+}
+.icon-btn:active{background:#eee;}
+
+/* ---------- tabs : 一行・横スライド ---------- */
+#tabbar{
+  flex:0 0 auto;
+  display:flex;flex-wrap:nowrap;white-space:nowrap;
+  overflow-x:auto;overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+  border-bottom:1px solid var(--line-soft);
+  background:var(--bg);
+  padding:0 6px;
+}
+#tabbar::-webkit-scrollbar{display:none;}
+.tab{
+  flex:0 0 auto;
+  border:none;background:none;
+  padding:9px 12px 8px;
+  font-size:13px;font-weight:600;color:var(--text-sub);
+  border-bottom:2.5px solid transparent;
+  max-width:130px;overflow:hidden;text-overflow:ellipsis;
+}
+.tab.active{color:var(--text);border-bottom-color:var(--accent);}
+.tab .dot{
+  display:inline-block;width:7px;height:7px;border-radius:50%;
+  margin-right:5px;vertical-align:1px;
+}
+
+/* ---------- view ---------- */
+#view{
+  flex:1 1 auto;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  padding:12px 12px calc(env(safe-area-inset-bottom) + 28px);
+}
+.empty{
+  text-align:center;color:var(--text-sub);font-size:13px;
+  padding:48px 16px;line-height:2;
+}
+.sec-title{
+  font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--text-sub);
+  margin:18px 0 8px;display:flex;align-items:center;gap:8px;
+}
+.sec-title::after{content:"";flex:1;height:1px;background:var(--line-soft);}
+
+/* ---------- 学生証カード ---------- */
+.idcard{
+  border:2px solid var(--line);
+  border-radius:var(--radius);
+  background:#fff;
+  overflow:hidden;
+  margin-bottom:14px;
+}
+.idcard-band{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 12px;
+  font-size:13px;font-weight:700;
+  min-height:32px;
+  gap:8px;
+}
+.idcard-band span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.idcard-body{display:flex;gap:12px;padding:12px;align-items:flex-start;}
+.idcard-photo{
+  flex:0 0 88px;width:88px;height:112px;
+  border:1px solid var(--line-soft);border-radius:4px;
+  object-fit:cover;background:#f4f4f4;
+  display:flex;align-items:center;justify-content:center;
+  color:#bbb;font-size:11px;
+}
+img.idcard-photo{display:block;}
+.idcard-fields{flex:1 1 auto;min-width:0;}
+/* 項目名は均等割り付け（文字間隔を統一）、値の開始位置は全項目で縦に揃う。
+   text-align-last は Safari が未対応のため、flex + space-between で実現している。 */
+.idrow{display:flex;font-size:12px;margin-bottom:5px;align-items:baseline;}
+.idrow .k{
+  flex:0 0 86px;width:86px;
+  display:flex;justify-content:space-between;
+  color:var(--text-sub);font-weight:600;font-size:11px;
+  padding-right:11px;white-space:nowrap;overflow:hidden;
+}
+.idrow .k.plain{display:block;text-overflow:ellipsis;}
+.idrow .v{flex:1 1 auto;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.idrow .v.name{font-size:16px;letter-spacing:.04em;}
+.idrow .v .age{font-size:11px;font-weight:600;color:var(--text-sub);margin-left:2px;}
+.swatch{
+  display:inline-block;width:11px;height:11px;border-radius:2px;
+  border:1px solid rgba(0,0,0,.2);margin-right:5px;vertical-align:-1px;
+}
+
+/* ---------- 詳細 ---------- */
+.detail-head{
+  display:flex;gap:12px;align-items:center;margin-bottom:6px;
+  padding-bottom:12px;border-bottom:1px solid var(--line-soft);
+}
+.detail-head .ph{
+  width:64px;height:64px;border-radius:50%;object-fit:cover;
+  border:2px solid var(--line-soft);background:#f4f4f4;flex:0 0 64px;
+}
+.detail-head h2{margin:0;font-size:19px;letter-spacing:.04em;}
+.detail-head .sub{font-size:11px;color:var(--text-sub);}
+.info-list{border:1px solid var(--line-soft);border-radius:var(--radius);overflow:hidden;}
+.info-list .r{display:flex;padding:9px 12px;font-size:13px;border-bottom:1px solid #f0f0f0;gap:10px;}
+.info-list .r:last-child{border-bottom:none;}
+.info-list .r .k{
+  flex:0 0 100px;width:100px;color:var(--text-sub);font-size:12px;font-weight:600;
+  display:flex;justify-content:space-between;
+  padding-right:10px;white-space:nowrap;overflow:hidden;
+}
+.info-list .r .k.plain{display:block;text-overflow:ellipsis;}
+.info-list .r .v{flex:1 1 auto;min-width:0;word-break:break-all;}
+
+.linklist{display:flex;flex-direction:column;gap:8px;}
+.linkbtn{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 12px;border:1px solid var(--line-soft);border-radius:10px;
+  text-decoration:none;color:var(--text);background:#fff;font-size:13px;font-weight:600;
+}
+.linkbtn:active{background:#f6f6f6;}
+.linkbtn .ic{
+  flex:0 0 26px;width:26px;height:26px;border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;color:#fff;font-weight:700;
+}
+.linkbtn .arrow{margin-left:auto;color:#bbb;font-size:12px;}
+
+.ytcard{
+  display:flex;gap:10px;align-items:center;
+  border:1px solid var(--line-soft);border-radius:10px;padding:10px;margin-bottom:8px;
+}
+.ytcard img{width:46px;height:46px;border-radius:50%;flex:0 0 46px;background:#eee;}
+.ytcard .n{font-weight:700;font-size:13px;}
+.ytcard .s{font-size:11px;color:var(--text-sub);}
+.vid{
+  display:flex;gap:9px;padding:8px 0;border-bottom:1px solid #f2f2f2;
+  text-decoration:none;color:var(--text);
+}
+.vid:last-child{border-bottom:none;}
+.vid img{width:88px;height:50px;object-fit:cover;border-radius:5px;flex:0 0 88px;background:#eee;}
+.vid .t{font-size:12px;font-weight:600;line-height:1.4;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.vid .d{font-size:10.5px;color:var(--text-sub);margin-top:3px;}
+.badge-live{
+  display:inline-block;background:var(--sun);color:#fff;font-size:9px;font-weight:700;
+  padding:1px 5px;border-radius:3px;margin-right:4px;vertical-align:1px;
+}
+.hint{font-size:11px;color:var(--text-sub);line-height:1.7;padding:4px 2px;}
+.hint.err{color:#c62828;}
+
+/* ---------- 貼り付け動画 ---------- */
+.vidcard{
+  display:block;text-decoration:none;color:var(--text);
+  border:1px solid var(--line-soft);border-radius:10px;overflow:hidden;
+  margin-bottom:9px;background:#fff;position:relative;
+}
+.vidcard .th{width:100%;aspect-ratio:16/9;object-fit:cover;background:#eee;display:block;}
+.vidcard .meta{padding:9px 11px 10px;}
+.vidcard .meta .t{font-size:13px;font-weight:700;line-height:1.45;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.vidcard .meta .d{font-size:11px;color:var(--text-sub);margin-top:4px;}
+.vidcard .rm{
+  position:absolute;top:7px;right:7px;width:26px;height:26px;border-radius:50%;
+  background:rgba(0,0,0,.55);color:#fff;border:none;font-size:13px;line-height:1;
+}
+.badge-now{
+  display:inline-block;background:#e53935;color:#fff;font-size:9px;font-weight:700;
+  padding:1px 6px;border-radius:3px;margin-right:5px;vertical-align:1px;
+}
+.badge-now.blink{animation:bk 1.4s infinite;}
+@keyframes bk{50%{opacity:.45}}
+
+/* ---------- calendar ---------- */
+.cal-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:10px;}
+.cal-nav .m{font-size:17px;font-weight:700;min-width:130px;text-align:center;}
+.cal-nav button{
+  border:1px solid var(--line-soft);background:#fff;border-radius:8px;
+  width:34px;height:30px;font-size:14px;color:var(--text);
+}
+table.cal{width:100%;border-collapse:collapse;table-layout:fixed;border:1.5px solid #000;background:#fff;}
+table.cal th{
+  border:1px solid #000;font-size:11px;font-weight:700;padding:4px 0;background:#fff;
+}
+table.cal td{
+  border:1px solid #000;vertical-align:top;height:60px;padding:2px;
+  background:#fff;
+}
+table.cal td.out{background:#fafafa;}
+table.cal td .dn{font-size:11px;font-weight:700;line-height:1.2;padding:1px 2px;}
+table.cal td.today .dn{
+  background:var(--text);color:#fff;border-radius:50%;
+  width:17px;height:17px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;
+}
+.sat{color:var(--sat);}
+.sun{color:var(--sun);}
+.evchip{
+  font-size:9.5px;line-height:1.35;border-radius:3px;padding:1px 3px;
+  margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-weight:600;
+}
+.more{font-size:9px;color:var(--text-sub);padding-left:3px;}
+
+/* ---------- countdown ---------- */
+.cd{
+  border:2.5px solid var(--line);background:#fff;border-radius:10px;
+  padding:11px 13px;margin-bottom:9px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.cd .t{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cd .n{font-size:12px;font-weight:700;white-space:nowrap;}
+.cd .n b{font-size:22px;margin:0 2px;letter-spacing:-.02em;}
+.cd .x{background:none;border:none;color:#ccc;font-size:15px;padding:0 0 0 4px;}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:block;width:100%;padding:11px;border-radius:10px;
+  border:1.5px dashed var(--line-soft);background:#fff;color:var(--text-sub);
+  font-size:13px;font-weight:700;margin-top:10px;
+}
+.btn:active{background:#f6f6f6;}
+.btn.solid{
+  border:none;background:var(--text);color:#fff;border-style:solid;
+}
+.btn.danger{border:1px solid #f0c8c8;color:var(--sun);border-style:solid;}
+.btn.sm{padding:8px;font-size:12px;}
+.btn-row{display:flex;gap:8px;}
+.btn-row .btn{margin-top:0;}
+
+/* ---------- modal ---------- */
+#modal{
+  position:fixed;inset:0;z-index:100;display:none;
+  align-items:flex-end;justify-content:center;
+  background:rgba(0,0,0,.42);
+}
+#modal.on{display:flex;}
+.sheet{
+  width:100%;max-width:430px;max-height:92vh;max-height:92dvh;
+  background:#fff;border-radius:16px 16px 0 0;
+  display:flex;flex-direction:column;overflow:hidden;
+  animation:up .22s ease;
+}
+@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.sheet-head{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  padding:13px 14px;border-bottom:1px solid var(--line-soft);
+}
+.sheet-head h3{margin:0;font-size:15px;}
+.sheet-head button{background:none;border:none;font-size:18px;color:var(--text-sub);padding:0 4px;}
+.sheet-body{
+  flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:14px 14px calc(env(safe-area-inset-bottom) + 18px);
+}
+.f{margin-bottom:13px;}
+.f label{display:block;font-size:11.5px;font-weight:700;color:var(--text-sub);margin-bottom:5px;}
+.f input[type=text],.f input[type=date],.f input[type=url],.f select,.f textarea{
+  width:100%;padding:9px 10px;border:1px solid var(--line-soft);border-radius:8px;
+  background:#fff;color:var(--text);
+}
+.f textarea{min-height:64px;resize:vertical;}
+.f input[type=color]{
+  width:46px;height:34px;padding:2px;border:1px solid var(--line-soft);
+  border-radius:8px;background:#fff;vertical-align:middle;
+}
+.f .inline{display:flex;gap:8px;align-items:center;}
+.f .inline select{flex:1 1 auto;}
+.f .hintline{font-size:10.5px;color:var(--text-sub);margin-top:4px;line-height:1.6;}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;}
+.chk input{width:18px;height:18px;}
+.kvrow{display:flex;gap:6px;margin-bottom:6px;}
+.kvrow input{flex:1 1 auto;min-width:0;}
+.kvrow button{
+  flex:0 0 32px;border:1px solid var(--line-soft);background:#fff;
+  border-radius:8px;color:#bbb;font-size:14px;
+}
+.iconpick{display:flex;flex-wrap:wrap;gap:5px;}
+.iconpick button{
+  width:34px;height:34px;border:1px solid var(--line-soft);border-radius:8px;
+  background:#fff;font-size:16px;padding:0;
+}
+.iconpick button.on{border-color:var(--text);background:#f0f0f0;}
+.catrow{
+  display:flex;align-items:center;gap:9px;padding:8px 0;
+  border-bottom:1px solid #f2f2f2;font-size:13px;
+}
+.catrow .sw{width:16px;height:16px;border-radius:4px;flex:0 0 16px;border:1px solid rgba(0,0,0,.15);}
+.catrow .x{margin-left:auto;background:none;border:none;color:#ccc;font-size:14px;}
+.daylist .item{
+  display:flex;align-items:center;gap:9px;padding:10px;border-radius:9px;
+  border:1px solid var(--line-soft);margin-bottom:7px;
+}
+.daylist .item .bar{width:5px;align-self:stretch;border-radius:3px;flex:0 0 5px;}
+.daylist .item .tt{flex:1 1 auto;min-width:0;}
+.daylist .item .tt b{display:block;font-size:13px;}
+.daylist .item .tt small{color:var(--text-sub);font-size:10.5px;}
+.daylist .item .x{background:none;border:none;color:#ccc;font-size:15px;}
+.toast{
+  position:fixed;left:50%;bottom:34px;transform:translateX(-50%);
+  background:rgba(0,0,0,.85);color:#fff;font-size:12px;font-weight:600;
+  padding:9px 16px;border-radius:20px;z-index:200;pointer-events:none;
+  opacity:0;transition:opacity .2s;
+}
+.toast.on{opacity:1;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="brand">OSHIKATSU</div>
+    <div class="tools">
+      <button class="icon-btn" id="btn-settings" title="設定">⚙</button>
+    </div>
+  </div>
+  <div id="tabbar"></div>
+  <div id="view"></div>
+</div>
+<div id="modal"><div class="sheet">
+  <div class="sheet-head"><h3 id="sheet-title"></h3><button id="sheet-close">✕</button></div>
+  <div class="sheet-body" id="sheet-body"></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* =========================================================
+   推し活管理Webアプリ  —  データ層 / 共通ユーティリティ
+   ========================================================= */
+
+var STORE_KEY = "oshikatsu_v1";
+
+var DEFAULT_STATE = {
+  oshi: [],
+  jimusho: [],
+  categories: [
+    { id: "c_live",  name: "ライブ・イベント", kind: "other", color: "#e57373", icon: "🎤" },
+    { id: "c_goods", name: "グッズ発売",       kind: "other", color: "#64b5f6", icon: "🛍" },
+    { id: "c_stream",name: "配信",             kind: "other", color: "#81c784", icon: "📺" },
+    { id: "c_anniv", name: "記念日",           kind: "other", color: "#ffb74d", icon: "🎂" }
+  ],
+  events: [],
+  countdowns: [],
+  settings: { ytKey: "" }
+};
+
+var state = load();
+var ytCache = {};
+
+function load() {
+  try {
+    var raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    var s = JSON.parse(raw);
+    var d = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    for (var k in d) if (!(k in s)) s[k] = d[k];
+    if (!s.settings) s.settings = { ytKey: "" };
+    migrate(s);
+    return s;
+  } catch (e) {
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+}
+
+/* 旧バージョンのデータ形式を変換 */
+function migrate(s) {
+  (s.oshi || []).forEach(function (o) {
+    // 誕生日： "YYYY-MM-DD" 文字列 → {y,m,d}（年は不明可）
+    if (typeof o.birthday === "string") {
+      var p = o.birthday.split("-");
+      o.birthday = o.birthday
+        ? { y: p.length === 3 ? +p[0] : null, m: +p[p.length - 2] || null, d: +p[p.length - 1] || null }
+        : { y: null, m: null, d: null };
+    }
+    if (!o.birthday) o.birthday = { y: null, m: null, d: null };
+    // 身長： "188cm" → 188
+    if (typeof o.height === "string") {
+      var n = parseFloat(String(o.height).replace(/[^\d.]/g, ""));
+      o.height = isFinite(n) ? n : null;
+    }
+    if (!o.videos) o.videos = [];
+    delete o.rssUrl; // 旧版のRSS設定は使用しない
+  });
+  (s.jimusho || []).forEach(function (j) {
+    if (!j.videos) j.videos = [];
+    delete j.rssUrl;
+  });
+  if (s.settings) delete s.settings.rssSources;
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  } catch (e) {
+    toast("保存できませんでした（容量超過の可能性）");
+  }
+}
+
+function uid(p) { return (p || "id") + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+/* ---------- DOM ヘルパ ---------- */
+function el(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+var toastTimer = null;
+function toast(msg) {
+  var t = el("toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove("on"); }, 1900);
+}
+
+/* 項目名を均等割り付けで描画する。
+   1文字ずつ span に分けて flex(space-between) で配置するため、
+   text-align-last 未対応の Safari でも文字間隔が揃う。
+   長すぎる項目名（自由項目など）は通常表示にフォールバックする。 */
+function kDiv(text, maxChars) {
+  var t = String(text == null ? "" : text);
+  var chars = Array.from(t);
+  if (chars.length > (maxChars || 6) || chars.length < 2) {
+    return '<div class="k plain">' + esc(t) + "</div>";
+  }
+  return '<div class="k">' + chars.map(function (c) {
+    return "<span>" + esc(c) + "</span>";
+  }).join("") + "</div>";
+}
+
+/* ---------- 色 ---------- */
+function contrastText(hex) {
+  if (!hex) return "#2b2b2b";
+  var h = hex.replace("#", "");
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  var r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
+  if (isNaN(r)) return "#2b2b2b";
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? "#2b2b2b" : "#ffffff";
+}
+function tint(hex, alpha) {
+  var h = (hex || "#888888").replace("#", "");
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  var r = parseInt(h.substr(0, 2), 16) || 136,
+      g = parseInt(h.substr(2, 2), 16) || 136,
+      b = parseInt(h.substr(4, 2), 16) || 136;
+  return "rgba(" + r + "," + g + "," + b + "," + alpha + ")";
+}
+
+/* ---------- 日付 ---------- */
+function ymd(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function parseYmd(s) {
+  var p = String(s || "").split("-");
+  return new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1);
+}
+function todayYmd() { return ymd(new Date()); }
+function daysBetween(a, b) {
+  var A = parseYmd(a), B = parseYmd(b);
+  return Math.round((B - A) / 86400000);
+}
+function fmtJpDate(s) {
+  if (!s) return "";
+  var p = String(s).split("-");
+  if (p.length < 3) return s;
+  return (+p[0]) + "年" + (+p[1]) + "月" + (+p[2]) + "日";
+}
+function fmtMd(s) {
+  if (!s) return "";
+  var p = String(s).split("-");
+  if (p.length < 2) return s;
+  var m = p.length === 3 ? p[1] : p[0], d = p.length === 3 ? p[2] : p[1];
+  return (+m) + "月" + (+d) + "日";
+}
+
+/* ---------- 誕生日（年は不明でも可）＆年齢 ---------- */
+function bdOf(o) {
+  var b = (o && o.birthday) || {};
+  return { y: b.y || null, m: b.m || null, d: b.d || null };
+}
+/* 満年齢。生年不明なら null */
+function ageOf(b, ref) {
+  if (!b || !b.y || !b.m || !b.d) return null;
+  var t = ref || new Date();
+  var a = t.getFullYear() - b.y;
+  var beforeBirthday = (t.getMonth() + 1) < b.m || ((t.getMonth() + 1) === b.m && t.getDate() < b.d);
+  if (beforeBirthday) a--;
+  return a >= 0 && a < 200 ? a : null;
+}
+/* 「〇月〇日」／生年が登録済なら「〇月〇日（〇歳）」 */
+function birthdayText(o, wrapAge) {
+  var b = bdOf(o);
+  if (!b.m || !b.d) return "";
+  var s = b.m + "月" + b.d + "日";
+  var a = ageOf(b);
+  if (a == null) return s;
+  var age = "（" + a + "歳）";
+  return s + (wrapAge ? '<span class="age">' + age + "</span>" : age);
+}
+/* 身長は必ず cm 付きで表示 */
+function heightText(o) {
+  var h = o && o.height;
+  if (h == null || h === "") return "";
+  var n = parseFloat(h);
+  if (!isFinite(n)) return String(h);
+  return (Math.round(n * 10) / 10) + "cm";
+}
+
+/* ---------- 日本の祝日判定 ---------- */
+function nthMonday(y, m, n) {
+  var d = new Date(y, m - 1, 1);
+  var shift = (8 - d.getDay()) % 7; // 最初の月曜まで
+  return 1 + shift + (n - 1) * 7;
+}
+function equinox(y, spring) {
+  var base = spring ? 20.8431 : 23.2488;
+  return Math.floor(base + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+}
+var holidayCache = {};
+function holidaysOf(y) {
+  if (holidayCache[y]) return holidayCache[y];
+  var h = {};
+  function set(m, d, name) { h[m + "-" + d] = name; }
+  set(1, 1, "元日");
+  set(1, nthMonday(y, 1, 2), "成人の日");
+  set(2, 11, "建国記念の日");
+  set(2, 23, "天皇誕生日");
+  set(3, equinox(y, true), "春分の日");
+  set(4, 29, "昭和の日");
+  set(5, 3, "憲法記念日");
+  set(5, 4, "みどりの日");
+  set(5, 5, "こどもの日");
+  set(7, nthMonday(y, 7, 3), "海の日");
+  set(8, 11, "山の日");
+  set(9, nthMonday(y, 9, 3), "敬老の日");
+  set(9, equinox(y, false), "秋分の日");
+  set(10, nthMonday(y, 10, 2), "スポーツの日");
+  set(11, 3, "文化の日");
+  set(11, 23, "勤労感謝の日");
+  // 国民の休日（敬老の日と秋分の日に挟まれた日）
+  var keiro = nthMonday(y, 9, 3), shubun = equinox(y, false);
+  if (shubun - keiro === 2) set(9, keiro + 1, "国民の休日");
+  // 振替休日
+  var extra = {};
+  Object.keys(h).forEach(function (k) {
+    var p = k.split("-"), dt = new Date(y, +p[0] - 1, +p[1]);
+    if (dt.getDay() === 0) {
+      var n = new Date(dt.getTime());
+      do { n.setDate(n.getDate() + 1); } while (h[(n.getMonth() + 1) + "-" + n.getDate()]);
+      extra[(n.getMonth() + 1) + "-" + n.getDate()] = "振替休日";
+    }
+  });
+  Object.keys(extra).forEach(function (k) { h[k] = extra[k]; });
+  holidayCache[y] = h;
+  return h;
+}
+function holidayName(y, m, d) { return holidaysOf(y)[m + "-" + d] || null; }
+
+/* ---------- 参照 ---------- */
+function findOshi(id) { for (var i = 0; i < state.oshi.length; i++) if (state.oshi[i].id === id) return state.oshi[i]; return null; }
+function findJimusho(id) { for (var i = 0; i < state.jimusho.length; i++) if (state.jimusho[i].id === id) return state.jimusho[i]; return null; }
+function findCat(id) { for (var i = 0; i < state.categories.length; i++) if (state.categories[i].id === id) return state.categories[i]; return null; }
+function ownerName(t, id) {
+  if (t === "oshi") { var o = findOshi(id); return o ? o.name : ""; }
+  if (t === "jimusho") { var j = findJimusho(id); return j ? j.name : ""; }
+  return "";
+}
+/* 予定の表示色：個別色 > 推し色 > カテゴリー色 */
+function eventColor(ev) {
+  if (ev.color) return ev.color;
+  if (ev.ownerType === "oshi") { var o = findOshi(ev.ownerId); if (o && o.colorCode) return o.colorCode; }
+  var c = findCat(ev.categoryId);
+  return c ? c.color : "#9e9e9e";
+}
+function eventIcon(ev) { var c = findCat(ev.categoryId); return c ? c.icon : "•"; }
+
+/* 指定年月日に該当する予定（記念日は毎年展開） */
+function eventsOn(y, m, d) {
+  var key = y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+  var out = [];
+  state.events.forEach(function (ev) {
+    if (ev.isAnniversary) {
+      var p = String(ev.date).split("-");
+      if (+p[1] === m && +p[2] === d) out.push(ev);
+    } else if (ev.date === key) {
+      out.push(ev);
+    }
+  });
+  out.sort(function (a, b) { return (a.time || "99:99").localeCompare(b.time || "99:99"); });
+  return out;
+}
+
+/* ---------- SNS プラットフォーム定義 ---------- */
+var PLATFORMS = [
+  { key: "youtube",     label: "YouTube",       color: "#ff0000", mark: "▶" },
+  { key: "twitter",     label: "Twitter（X）",  color: "#000000", mark: "X" },
+  { key: "twitch",      label: "Twitch",        color: "#9146ff", mark: "T" },
+  { key: "instagram",   label: "Instagram",     color: "#e1306c", mark: "◎" },
+  { key: "twitcasting", label: "ツイキャス",    color: "#00a0dc", mark: "◉" },
+  { key: "official",    label: "公式サイト",    color: "#455a64", mark: "★" },
+  { key: "wiki",        label: "Wikipedia",     color: "#777777", mark: "W" }
+];
+
+/* ---------- 画像リサイズ（localStorage 節約） ---------- */
+function readImage(file, cb) {
+  var fr = new FileReader();
+  fr.onload = function () {
+    var img = new Image();
+    img.onload = function () {
+      var MAX = 420;
+      var w = img.width, h = img.height;
+      if (w > MAX || h > MAX) { var r = Math.min(MAX / w, MAX / h); w = Math.round(w * r); h = Math.round(h * r); }
+      var cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(img, 0, 0, w, h);
+      cb(cv.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = function () { cb(null); };
+    img.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+
+/* ---------- URL 正規化 ---------- */
+function normUrl(u) {
+  u = String(u || "").trim();
+  if (!u) return "";
+  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+  return u;
+}
+function youtubeRef(u) {
+  u = String(u || "");
+  var m;
+  if ((m = u.match(/youtube\.com\/channel\/(UC[\w-]{20,})/i))) return { type: "id", value: m[1] };
+  if ((m = u.match(/youtube\.com\/@([\w.\-]+)/i))) return { type: "handle", value: m[1] };
+  if ((m = u.match(/youtube\.com\/(?:c|user)\/([\w.\-]+)/i))) return { type: "handle", value: m[1] };
+  if (/^UC[\w-]{20,}$/.test(u.trim())) return { type: "id", value: u.trim() };
+  if (/^@/.test(u.trim())) return { type: "handle", value: u.trim().slice(1) };
+  return null;
+}
+/* 動画URL → 動画ID（watch / youtu.be / shorts / live / embed に対応） */
+function youtubeVideoId(u) {
+  u = String(u || "").trim();
+  var m;
+  if ((m = u.match(/[?&]v=([A-Za-z0-9_-]{11})/))) return m[1];
+  if ((m = u.match(/youtu\.be\/([A-Za-z0-9_-]{11})/))) return m[1];
+  if ((m = u.match(/youtube\.com\/(?:shorts|live|embed)\/([A-Za-z0-9_-]{11})/))) return m[1];
+  if (/^[A-Za-z0-9_-]{11}$/.test(u)) return u;
+  return null;
+}
+function ytThumb(id) { return "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg"; }
+function ytWatch(id) { return "https://www.youtube.com/watch?v=" + id; }
+
+/* ISO日時 → 「2026年7月28日 15:30」 */
+function fmtDateTime(iso) {
+  if (!iso) return "";
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " +
+    String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+/* 「3時間前」など */
+function relTime(iso) {
+  if (!iso) return "";
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  var s = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (s < 60) return "たった今";
+  if (s < 3600) return Math.floor(s / 60) + "分前";
+  if (s < 86400) return Math.floor(s / 3600) + "時間前";
+  if (s < 86400 * 7) return Math.floor(s / 86400) + "日前";
+  return "";
+}
+
+function fmtCount(n) {
+  n = Number(n);
+  if (!isFinite(n)) return "-";
+  if (n >= 100000000) return (n / 100000000).toFixed(2).replace(/\.?0+$/, "") + "億";
+  if (n >= 10000) return (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, "") + "万";
+  return n.toLocaleString("ja-JP");
+}
+/* =========================================================
+   タブ / メイン画面（学生証）/ 推し詳細 / 事務所
+   ========================================================= */
+
+var active = { type: "all", id: null };
+var calCursor = (function () { var d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1 }; })();
+
+/* ---------------- タブバー ---------------- */
+function renderTabs() {
+  var t = el("tabbar");
+  var h = "";
+  h += tabBtn("all", null, "すべて", null);
+  state.oshi.forEach(function (o) { h += tabBtn("oshi", o.id, o.name || "推し", o.colorCode); });
+  state.jimusho.forEach(function (j) { h += tabBtn("jimusho", j.id, j.name || "事務所", "#9e9e9e"); });
+  h += tabBtn("calendar", null, "カレンダー", null);
+  t.innerHTML = h;
+  Array.prototype.forEach.call(t.querySelectorAll(".tab"), function (b) {
+    b.onclick = function () {
+      active = { type: b.dataset.type, id: b.dataset.id || null };
+      render();
+      b.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    };
+  });
+}
+function tabBtn(type, id, label, color) {
+  var on = active.type === type && (active.id || null) === (id || null);
+  return '<button class="tab' + (on ? " active" : "") + '" data-type="' + type + '"' +
+    (id ? ' data-id="' + esc(id) + '"' : "") + '>' +
+    (color ? '<i class="dot" style="background:' + esc(color) + '"></i>' : "") +
+    esc(label) + "</button>";
+}
+
+/* ---------------- メイン（学生証一覧） ---------------- */
+function viewAll() {
+  var v = el("view");
+  if (!state.oshi.length) {
+    v.innerHTML = '<div class="empty">まだ推しが登録されていません。<br>下のボタンから追加してください。</div>' +
+      '<button class="btn" id="add-oshi">＋ 推しを追加</button>' +
+      '<button class="btn" id="add-jimusho">＋ 事務所を追加</button>';
+  } else {
+    var h = "";
+    state.oshi.forEach(function (o) { h += idCardHtml(o); });
+    h += '<button class="btn" id="add-oshi">＋ 推しを追加</button>';
+    h += '<button class="btn" id="add-jimusho">＋ 事務所を追加</button>';
+    v.innerHTML = h;
+    Array.prototype.forEach.call(v.querySelectorAll(".idcard"), function (c) {
+      c.onclick = function () { active = { type: "oshi", id: c.dataset.id }; render(); };
+    });
+  }
+  el("add-oshi").onclick = function () { openOshiForm(null); };
+  el("add-jimusho").onclick = function () { openJimushoForm(null); };
+}
+
+function idCardHtml(o) {
+  var band = o.bandColor || "#b33a3a";
+  var bandTx = contrastText(band);
+  var photo = o.photo
+    ? '<img class="idcard-photo" src="' + o.photo + '" alt="">'
+    : '<div class="idcard-photo">NO IMAGE</div>';
+  function row(k, v, extra) {
+    return '<div class="idrow">' + kDiv(k) + '<div class="v' + (extra || "") + '">' + v + "</div></div>";
+  }
+  var color = o.colorCode
+    ? '<span class="swatch" style="background:' + esc(o.colorCode) + '"></span>' + esc(o.colorCode)
+    : "—";
+  return '<div class="idcard" data-id="' + esc(o.id) + '">' +
+    '<div class="idcard-band" style="background:' + esc(band) + ';color:' + bandTx + '">' +
+      "<span>" + esc(o.bandTextL || "") + "</span><span>" + esc(o.bandTextR || "") + "</span>" +
+    "</div>" +
+    '<div class="idcard-body">' + photo +
+      '<div class="idcard-fields">' +
+        row("氏名", esc(o.name || "—"), " name") +
+        row("デビュー", esc(fmtJpDate(o.debutDate) || "—")) +
+        row("誕生日", birthdayText(o, true) || "—") +
+        row("身長", esc(heightText(o) || "—")) +
+        row("ファンマーク", esc(o.fanMark || "—")) +
+        row("カラーコード", color) +
+      "</div>" +
+    "</div></div>";
+}
+
+/* ---------------- 推し詳細 ---------------- */
+function viewOshi(id) {
+  var o = findOshi(id);
+  var v = el("view");
+  if (!o) { v.innerHTML = '<div class="empty">データが見つかりません</div>'; return; }
+
+  var h = "";
+  h += idCardHtml(o).replace('class="idcard"', 'class="idcard" style="pointer-events:none"');
+
+  /* 基本情報 */
+  h += '<div class="sec-title">基本情報</div><div class="info-list">';
+  var rows = [
+    ["氏名", esc(o.name)], ["所属グループ", esc(o.group)], ["デビュー", esc(fmtJpDate(o.debutDate))],
+    ["誕生日", birthdayText(o, false)], ["身長", esc(heightText(o))],
+    ["ファンマーク", esc(o.fanMark)], ["カラーコード", esc(o.colorCode)]
+  ];
+  /* 項目名は kDiv 側でエスケープするため、ここでは生のまま渡す */
+  (o.custom || []).forEach(function (c) { rows.push([c.label, esc(c.value)]); });
+  rows.forEach(function (r) {
+    if (!r[1]) return;
+    h += '<div class="r">' + kDiv(r[0], 7) + '<div class="v">' + r[1] + "</div></div>";
+  });
+  h += "</div>";
+
+  /* SNS・リンク（未登録は項目ごと省略） */
+  var links = o.links || {};
+  var items = [];
+  PLATFORMS.forEach(function (p) { if (links[p.key]) items.push({ label: p.label, url: links[p.key], color: p.color, mark: p.mark }); });
+  (o.extraLinks || []).forEach(function (x) { if (x.url) items.push({ label: x.label || "リンク", url: x.url, color: "#607d8b", mark: "→" }); });
+  if (items.length) {
+    h += '<div class="sec-title">SNS・関連リンク</div><div class="linklist">';
+    items.forEach(function (it) {
+      h += '<a class="linkbtn" href="' + esc(normUrl(it.url)) + '" target="_blank" rel="noopener">' +
+        '<span class="ic" style="background:' + it.color + '">' + it.mark + "</span>" +
+        esc(it.label) + '<span class="arrow">▸</span></a>';
+    });
+    h += "</div>";
+  }
+
+  /* YouTube */
+  if (links.youtube) {
+    h += '<div class="sec-title">YouTube</div><div id="yt-box">' + ytPlaceholder() + "</div>";
+  }
+  /* 貼り付けた YouTube 動画 */
+  h += '<div class="sec-title">YouTube動画</div><div id="vid-box"></div>' +
+    '<button class="btn sm" id="add-vid">＋ YouTubeのリンクを貼り付ける</button>';
+
+  h += '<div class="sec-title">管理</div>';
+  h += '<div class="btn-row"><button class="btn sm" id="edit-oshi">編集する</button>' +
+       '<button class="btn sm danger" id="del-oshi">削除する</button></div>';
+
+  v.innerHTML = h;
+  el("edit-oshi").onclick = function () { openOshiForm(o.id); };
+  el("del-oshi").onclick = function () {
+    if (!confirm("「" + (o.name || "この推し") + "」を削除します。よろしいですか？")) return;
+    state.oshi = state.oshi.filter(function (x) { return x.id !== o.id; });
+    save(); active = { type: "all", id: null }; render(); toast("削除しました");
+  };
+  el("add-vid").onclick = function () { openVideoForm("oshi", o.id); };
+  if (links.youtube) loadYouTube(links.youtube, "yt-box");
+  renderVideos("oshi", o.id, "vid-box");
+}
+
+/* ---------------- 事務所 ---------------- */
+function viewJimusho(id) {
+  var j = findJimusho(id);
+  var v = el("view");
+  if (!j) { v.innerHTML = '<div class="empty">データが見つかりません</div>'; return; }
+
+  var h = '<div class="detail-head"><div><h2>' + esc(j.name || "事務所") + "</h2>" +
+          '<div class="sub">OFFICIAL</div></div></div>';
+
+  var items = [
+    { label: "公式ホームページ", url: j.site,    color: "#455a64", mark: "★" },
+    { label: "公式オンラインショップ", url: j.shop, color: "#00897b", mark: "🛍" },
+    { label: "公式Twitter（X）", url: j.twitter, color: "#000000", mark: "X" },
+    { label: "公式YouTube", url: j.youtube, color: "#ff0000", mark: "▶" }
+  ].filter(function (x) { return x.url; });
+
+  if (items.length) {
+    h += '<div class="sec-title">公式リンク</div><div class="linklist">';
+    items.forEach(function (it) {
+      h += '<a class="linkbtn" href="' + esc(normUrl(it.url)) + '" target="_blank" rel="noopener">' +
+        '<span class="ic" style="background:' + it.color + '">' + it.mark + "</span>" +
+        esc(it.label) + '<span class="arrow">▸</span></a>';
+    });
+    h += "</div>";
+  }
+  if (j.youtube) h += '<div class="sec-title">YouTube</div><div id="yt-box">' + ytPlaceholder() + "</div>";
+  h += '<div class="sec-title">YouTube動画</div><div id="vid-box"></div>' +
+    '<button class="btn sm" id="add-vid">＋ YouTubeのリンクを貼り付ける</button>';
+
+  h += '<div class="sec-title">管理</div>';
+  h += '<div class="btn-row"><button class="btn sm" id="edit-j">編集する</button>' +
+       '<button class="btn sm danger" id="del-j">削除する</button></div>';
+
+  v.innerHTML = h;
+  el("edit-j").onclick = function () { openJimushoForm(j.id); };
+  el("del-j").onclick = function () {
+    if (!confirm("「" + (j.name || "この事務所") + "」を削除します。よろしいですか？")) return;
+    state.jimusho = state.jimusho.filter(function (x) { return x.id !== j.id; });
+    save(); active = { type: "all", id: null }; render(); toast("削除しました");
+  };
+  el("add-vid").onclick = function () { openVideoForm("jimusho", j.id); };
+  if (j.youtube) loadYouTube(j.youtube, "yt-box");
+  renderVideos("jimusho", j.id, "vid-box");
+}
+
+/* =========================================================
+   YouTube 連携
+   ========================================================= */
+function ytPlaceholder() { return '<div class="hint">読み込み中…</div>'; }
+
+function loadYouTube(url, boxId) {
+  var box = el(boxId);
+  if (!box) return;
+  var key = (state.settings.ytKey || "").trim();
+  var ref = youtubeRef(url);
+  if (!key) {
+    box.innerHTML = '<div class="hint">⚙ 設定で YouTube Data API キーを登録すると、アイコン・チャンネル名・登録者数・配信予定を表示できます。</div>';
+    return;
+  }
+  if (!ref) { box.innerHTML = '<div class="hint">チャンネルURLを認識できませんでした。</div>'; return; }
+
+  var cacheKey = ref.type + ":" + ref.value;
+  var cached = readYtCache(cacheKey);
+  if (cached) { paintYouTube(box, cached, url); return; }
+
+  var q = "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&key=" +
+    encodeURIComponent(key) +
+    (ref.type === "id" ? "&id=" + encodeURIComponent(ref.value) : "&forHandle=" + encodeURIComponent("@" + ref.value));
+
+  fetch(q).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.items || !d.items.length) throw new Error("not found");
+    var c = d.items[0];
+    var data = {
+      title: c.snippet.title,
+      thumb: (c.snippet.thumbnails.default || {}).url,
+      subs: c.statistics.hiddenSubscriberCount ? null : c.statistics.subscriberCount,
+      videos: c.statistics.videoCount,
+      uploads: (c.contentDetails.relatedPlaylists || {}).uploads,
+      channelId: c.id,
+      recent: []
+    };
+    if (!data.uploads) return data;
+    return fetch("https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=5&playlistId=" +
+      encodeURIComponent(data.uploads) + "&key=" + encodeURIComponent(key))
+      .then(function (r) { return r.json(); })
+      .then(function (p) {
+        data.recent = (p.items || []).map(function (i) {
+          return {
+            id: i.snippet.resourceId.videoId,
+            title: i.snippet.title,
+            thumb: (i.snippet.thumbnails.medium || i.snippet.thumbnails.default || {}).url,
+            date: (i.snippet.publishedAt || "").slice(0, 10)
+          };
+        });
+        return data;
+      });
+  }).then(function (data) {
+    writeYtCache(cacheKey, data);
+    paintYouTube(box, data, url);
+  }).catch(function () {
+    box.innerHTML = '<div class="hint">YouTube情報を取得できませんでした。APIキー・URL・1日の割り当て（クォータ）をご確認ください。</div>';
+  });
+}
+
+function paintYouTube(box, d, url) {
+  var h = '<a class="ytcard" href="' + esc(normUrl(url)) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">' +
+    (d.thumb ? '<img src="' + esc(d.thumb) + '" alt="">' : '<img alt="">') +
+    '<div><div class="n">' + esc(d.title) + "</div>" +
+    '<div class="s">チャンネル登録者数 ' + (d.subs == null ? "非公開" : fmtCount(d.subs) + "人") +
+    (d.videos ? "・動画 " + fmtCount(d.videos) + "本" : "") + "</div></div></a>";
+
+  h += '<button class="btn sm" id="yt-upcoming">配信・公開予定を取得する</button>' +
+       '<div class="hint">※ 予定がない場合は、現在配信中のライブを表示します。' +
+       '取得は1回あたり100クォータを消費します（無料枠は1日10,000）</div>' +
+       '<div id="yt-up"></div>';
+
+  if (d.recent && d.recent.length) {
+    h += '<div class="sec-title">最近の投稿</div>';
+    d.recent.forEach(function (v) {
+      h += '<a class="vid" href="https://www.youtube.com/watch?v=' + esc(v.id) + '" target="_blank" rel="noopener">' +
+        '<img src="' + esc(v.thumb || "") + '" alt=""><div><div class="t">' + esc(v.title) + "</div>" +
+        '<div class="d">' + esc(v.date) + "</div></div></a>";
+    });
+  }
+  box.innerHTML = h;
+  var b = el("yt-upcoming");
+  if (b) b.onclick = function () { fetchUpcoming(d.channelId); };
+}
+
+/* 配信・公開予定を取得。予定が無い場合は「現在配信中のライブ」を表示する */
+function fetchUpcoming(channelId) {
+  var out = el("yt-up");
+  var key = (state.settings.ytKey || "").trim();
+  if (!out || !key || !channelId) return;
+  out.innerHTML = '<div class="hint">取得中…</div>';
+
+  searchEvent(channelId, key, "upcoming")
+    .then(function (ids) {
+      if (ids.length) return { mode: "upcoming", ids: ids };
+      // 予定がなければライブ配信中を探す
+      return searchEvent(channelId, key, "live").then(function (lids) {
+        return { mode: "live", ids: lids };
+      });
+    })
+    .then(function (r) {
+      if (!r.ids.length) {
+        out.innerHTML = '<div class="hint">現在、配信・公開予定はありません。ライブ配信も行われていません。</div>';
+        return;
+      }
+      return fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet,liveStreamingDetails&id=" +
+        r.ids.join(",") + "&key=" + encodeURIComponent(key))
+        .then(function (x) { return x.json(); })
+        .then(function (vd) {
+          var live = r.mode === "live";
+          var h = '<div class="sec-title">' + (live ? "現在配信中" : "配信・公開予定") + "</div>";
+          (vd.items || []).forEach(function (v) {
+            var ls = v.liveStreamingDetails || {};
+            var t = live ? ls.actualStartTime : ls.scheduledStartTime;
+            var ds = t ? fmtDateTime(t) : "";
+            var viewers = live && ls.concurrentViewers ? "　" + fmtCount(ls.concurrentViewers) + "人が視聴中" : "";
+            h += '<a class="vid" href="' + esc(ytWatch(v.id)) + '" target="_blank" rel="noopener">' +
+              '<img src="' + esc((v.snippet.thumbnails.medium || {}).url || ytThumb(v.id)) + '" alt=""><div>' +
+              '<div class="t">' + esc(v.snippet.title) + "</div>" +
+              '<div class="d">' +
+              (live ? '<span class="badge-now blink">配信中</span>' + (ds ? "開始 " + esc(ds) : "")
+                    : '<span class="badge-live">予定</span>' + esc(ds)) +
+              esc(viewers) + "</div></div></a>";
+          });
+          out.innerHTML = h;
+        });
+    })
+    .catch(function () {
+      out.innerHTML = '<div class="hint err">取得できませんでした（クォータ超過の可能性）。</div>';
+    });
+}
+function searchEvent(channelId, key, eventType) {
+  return fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=" +
+    encodeURIComponent(channelId) + "&eventType=" + eventType +
+    "&type=video&order=date&maxResults=10&key=" + encodeURIComponent(key))
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      return (d.items || []).map(function (i) { return i.id && i.id.videoId; }).filter(Boolean);
+    });
+}
+
+function readYtCache(k) {
+  try {
+    var c = JSON.parse(localStorage.getItem("ytc_" + k) || "null");
+    if (c && Date.now() - c.t < 3 * 3600 * 1000) return c.d;
+  } catch (e) {}
+  return null;
+}
+function writeYtCache(k, d) {
+  try { localStorage.setItem("ytc_" + k, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
+}
+
+/* =========================================================
+   貼り付けた YouTube 動画の表示
+   ========================================================= */
+function ownerVideos(type, id) {
+  var o = type === "oshi" ? findOshi(id) : findJimusho(id);
+  if (!o) return null;
+  if (!o.videos) o.videos = [];
+  return o;
+}
+
+function renderVideos(type, id, boxId) {
+  var box = el(boxId);
+  var owner = ownerVideos(type, id);
+  if (!box || !owner) return;
+
+  if (!owner.videos.length) {
+    box.innerHTML = '<div class="hint" style="text-align:center">動画は登録されていません</div>';
+    return;
+  }
+  var h = "";
+  owner.videos.forEach(function (v) {
+    var date = v.date ? fmtDateTime(v.date) : "";
+    h += '<div style="position:relative">' +
+      '<a class="vidcard" href="' + esc(v.url || ytWatch(v.id)) + '" target="_blank" rel="noopener">' +
+      '<img class="th" src="' + esc(v.thumb || ytThumb(v.id)) + '" alt="">' +
+      '<div class="meta"><div class="t">' + esc(v.title || "（タイトル取得中…）") + "</div>" +
+      '<div class="d">' + (v.live ? '<span class="badge-now blink">配信中</span>' : "") +
+      (date ? "公開日時：" + esc(date) : "公開日時 不明") + "</div></div></a>" +
+      '<button class="rm" data-rm="' + esc(v.id) + '">✕</button></div>';
+  });
+  box.innerHTML = h;
+
+  Array.prototype.forEach.call(box.querySelectorAll("[data-rm]"), function (b) {
+    b.onclick = function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (!confirm("この動画を一覧から削除しますか？")) return;
+      owner.videos = owner.videos.filter(function (x) { return x.id !== b.dataset.rm; });
+      save(); renderVideos(type, id, boxId); toast("削除しました");
+    };
+  });
+
+  // タイトル/公開日時が未取得のものを補完
+  var pending = owner.videos.filter(function (v) { return !v.title; });
+  if (pending.length) {
+    fetchVideoMeta(pending.map(function (v) { return v.id; }), function (map) {
+      var changed = false;
+      owner.videos.forEach(function (v) {
+        if (map[v.id]) { Object.assign(v, map[v.id]); changed = true; }
+      });
+      if (changed) { save(); renderVideos(type, id, boxId); }
+    });
+  }
+}
+
+/* APIキーがあれば公開日時まで取得。無ければ oEmbed でタイトルのみ取得 */
+function fetchVideoMeta(ids, cb) {
+  var key = (state.settings.ytKey || "").trim();
+  var out = {};
+  if (key) {
+    fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet,liveStreamingDetails&id=" +
+      ids.join(",") + "&key=" + encodeURIComponent(key))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        (d.items || []).forEach(function (v) {
+          var ls = v.liveStreamingDetails || {};
+          out[v.id] = {
+            title: v.snippet.title,
+            thumb: (v.snippet.thumbnails.medium || v.snippet.thumbnails.default || {}).url,
+            date: ls.actualStartTime || ls.scheduledStartTime || v.snippet.publishedAt,
+            live: v.snippet.liveBroadcastContent === "live"
+          };
+        });
+        cb(out);
+      })
+      .catch(function () { oembedAll(ids, cb); });
+  } else {
+    oembedAll(ids, cb);
+  }
+}
+function oembedAll(ids, cb) {
+  var out = {}, left = ids.length;
+  if (!left) return cb(out);
+  ids.forEach(function (id) {
+    fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(ytWatch(id)))
+      .then(function (r) { return r.json(); })
+      .then(function (d) { out[id] = { title: d.title, thumb: d.thumbnail_url || ytThumb(id), date: "" }; })
+      .catch(function () { out[id] = { title: "YouTube動画", thumb: ytThumb(id), date: "" }; })
+      .then(function () { if (--left === 0) cb(out); });
+  });
+}
+/* =========================================================
+   カレンダー / カウントダウン
+   ========================================================= */
+var WD = ["日", "月", "火", "水", "木", "金", "土"];
+
+function viewCalendar() {
+  var v = el("view");
+  var y = calCursor.y, m = calCursor.m;
+
+  var h = '<div class="cal-nav">' +
+    '<button id="cal-prev">‹</button>' +
+    '<div class="m">' + y + "年 " + m + "月</div>" +
+    '<button id="cal-next">›</button></div>';
+
+  h += '<table class="cal"><thead><tr>';
+  for (var i = 0; i < 7; i++) {
+    h += '<th class="' + (i === 0 ? "sun" : i === 6 ? "sat" : "") + '">' + WD[i] + "</th>";
+  }
+  h += "</tr></thead><tbody>";
+
+  var first = new Date(y, m - 1, 1);
+  var start = new Date(y, m - 1, 1 - first.getDay()); // 日曜始まり
+  var today = todayYmd();
+  var cur = new Date(start.getTime());
+
+  for (var w = 0; w < 6; w++) {
+    h += "<tr>";
+    for (var d = 0; d < 7; d++) {
+      var cy = cur.getFullYear(), cm = cur.getMonth() + 1, cd = cur.getDate();
+      var inMonth = cm === m && cy === y;
+      var hol = holidayName(cy, cm, cd);
+      var cls = cur.getDay() === 0 || hol ? "sun" : cur.getDay() === 6 ? "sat" : "";
+      var key = ymd(cur);
+      var tdcls = (inMonth ? "" : "out") + (key === today ? " today" : "");
+
+      h += '<td class="' + tdcls + '" data-d="' + key + '">' +
+        '<div class="dn ' + cls + '">' + cd + "</div>";
+
+      var evs = eventsOn(cy, cm, cd);
+      var lim = evs.slice(0, 3);
+      lim.forEach(function (ev) {
+        var c = eventColor(ev);
+        h += '<div class="evchip" style="background:' + esc(c) + ';color:' + contrastText(c) + '">' +
+          esc(eventIcon(ev)) + esc(ev.title) + "</div>";
+      });
+      if (evs.length > 3) h += '<div class="more">+' + (evs.length - 3) + "</div>";
+      h += "</td>";
+      cur.setDate(cur.getDate() + 1);
+    }
+    h += "</tr>";
+    // 次の行が完全に翌月なら描画しない（4〜6週で自動調整）
+    if (cur.getMonth() + 1 !== m || cur.getFullYear() !== y) break;
+  }
+  h += "</tbody></table>";
+
+  h += '<div class="btn-row" style="margin-top:10px">' +
+    '<button class="btn sm" id="add-ev">＋ 予定を追加</button>' +
+    '<button class="btn sm" id="mng-cat">カテゴリー設定</button></div>';
+
+  /* カウントダウン */
+  h += '<div class="sec-title">カウントダウン</div><div id="cd-list"></div>' +
+    '<button class="btn" id="add-cd">＋ カウントダウンを追加</button>';
+
+  v.innerHTML = h;
+
+  el("cal-prev").onclick = function () {
+    calCursor.m--; if (calCursor.m < 1) { calCursor.m = 12; calCursor.y--; } render();
+  };
+  el("cal-next").onclick = function () {
+    calCursor.m++; if (calCursor.m > 12) { calCursor.m = 1; calCursor.y++; } render();
+  };
+  el("add-ev").onclick = function () { openEventForm(null, null); };
+  el("mng-cat").onclick = openCategoryManager;
+  el("add-cd").onclick = function () { openCountdownForm(); };
+
+  Array.prototype.forEach.call(v.querySelectorAll("td[data-d]"), function (td) {
+    td.onclick = function () { openDaySheet(td.dataset.d); };
+  });
+
+  renderCountdowns();
+}
+
+function renderCountdowns() {
+  var box = el("cd-list");
+  if (!box) return;
+  if (!state.countdowns.length) {
+    box.innerHTML = '<div class="hint" style="text-align:center">まだ登録されていません</div>';
+    return;
+  }
+  var today = todayYmd();
+  var h = "";
+  state.countdowns.forEach(function (c) {
+    var target = c.targetDate;
+    /* 毎年繰り返しの場合は今年（過ぎていれば来年）の日付に補正 */
+    if (c.yearly) {
+      var p = String(c.targetDate).split("-");
+      var now = new Date();
+      var t = new Date(now.getFullYear(), +p[1] - 1, +p[2]);
+      if (ymd(t) < today) t = new Date(now.getFullYear() + 1, +p[1] - 1, +p[2]);
+      target = ymd(t);
+    }
+    var n = daysBetween(today, target);
+    var txt = n > 0 ? "あと<b>" + n + "</b>日" : n === 0 ? "<b>本日</b>" : "<b>" + Math.abs(n) + "</b>日経過";
+    h += '<div class="cd" data-cd="' + esc(c.id) + '" style="border-color:' + esc(c.borderColor || "#333333") + '">' +
+      '<div class="t">' + esc(c.title) + "</div>" +
+      '<div class="n">' + txt + '<button class="x" data-id="' + esc(c.id) + '">✕</button></div></div>';
+  });
+  box.innerHTML = h + '<div class="hint" style="text-align:center">タップで編集できます</div>';
+
+  Array.prototype.forEach.call(box.querySelectorAll("[data-cd]"), function (row) {
+    row.onclick = function () { openCountdownForm(row.dataset.cd); };
+  });
+  Array.prototype.forEach.call(box.querySelectorAll(".x"), function (b) {
+    b.onclick = function (e) {
+      e.stopPropagation();
+      if (!confirm("このカウントダウンを削除しますか？")) return;
+      state.countdowns = state.countdowns.filter(function (x) { return x.id !== b.dataset.id; });
+      save(); renderCountdowns(); toast("削除しました");
+    };
+  });
+}
+
+/* ---------------- 日付シート ---------------- */
+function openDaySheet(dateStr) {
+  var p = dateStr.split("-");
+  var y = +p[0], m = +p[1], d = +p[2];
+  var hol = holidayName(y, m, d);
+  var evs = eventsOn(y, m, d);
+
+  var h = "";
+  if (hol) h += '<div class="hint" style="color:var(--sun);font-weight:700">' + esc(hol) + "</div>";
+  h += '<div class="daylist">';
+  if (!evs.length) {
+    h += '<div class="hint" style="text-align:center;padding:14px 0">予定はありません</div>';
+  } else {
+    evs.forEach(function (ev) {
+      var c = eventColor(ev);
+      var meta = [];
+      if (ev.time) meta.push(ev.time);
+      var cat = findCat(ev.categoryId);
+      if (cat) meta.push(cat.name);
+      var on = ownerName(ev.ownerType, ev.ownerId);
+      if (on) meta.push(on);
+      if (ev.isAnniversary) meta.push("記念日（毎年）");
+      h += '<div class="item" data-id="' + esc(ev.id) + '">' +
+        '<div class="bar" style="background:' + esc(c) + '"></div>' +
+        '<div class="tt"><b>' + esc(eventIcon(ev)) + " " + esc(ev.title) + "</b>" +
+        "<small>" + esc(meta.join("・")) + (ev.memo ? "<br>" + esc(ev.memo) : "") + "</small></div>" +
+        '<button class="x" data-del="' + esc(ev.id) + '">✕</button></div>';
+    });
+  }
+  h += "</div>";
+  h += '<button class="btn solid" id="day-add">＋ この日に予定を追加</button>';
+
+  openSheet(fmtJpDate(dateStr) + "（" + WD[parseYmd(dateStr).getDay()] + "）", h);
+
+  el("day-add").onclick = function () { closeSheet(); openEventForm(null, dateStr); };
+  Array.prototype.forEach.call(el("sheet-body").querySelectorAll("[data-del]"), function (b) {
+    b.onclick = function (e) {
+      e.stopPropagation();
+      if (!confirm("この予定を削除しますか？")) return;
+      state.events = state.events.filter(function (x) { return x.id !== b.dataset.del; });
+      save(); closeSheet(); render(); toast("削除しました");
+    };
+  });
+  Array.prototype.forEach.call(el("sheet-body").querySelectorAll(".item"), function (it) {
+    it.onclick = function () { closeSheet(); openEventForm(it.dataset.id, dateStr); };
+  });
+}
+/* =========================================================
+   モーダル / 入力フォーム
+   ========================================================= */
+function openSheet(title, html) {
+  el("sheet-title").textContent = title;
+  el("sheet-body").innerHTML = html;
+  el("sheet-body").scrollTop = 0;
+  el("modal").classList.add("on");
+}
+function closeSheet() { el("modal").classList.remove("on"); }
+
+function field(label, inner, hint) {
+  return '<div class="f"><label>' + label + "</label>" + inner +
+    (hint ? '<div class="hintline">' + hint + "</div>" : "") + "</div>";
+}
+function txt(id, val, ph, type) {
+  return '<input type="' + (type || "text") + '" id="' + id + '" value="' + esc(val || "") +
+    '" placeholder="' + esc(ph || "") + '">';
+}
+
+/* ---------------- 推しフォーム ---------------- */
+var formPhoto = null;
+var formCustom = [];
+var formExtra = [];
+
+function openOshiForm(id) {
+  var o = id ? findOshi(id) : null;
+  formPhoto = o ? (o.photo || null) : null;
+  formCustom = o && o.custom ? JSON.parse(JSON.stringify(o.custom)) : [];
+  formExtra = o && o.extraLinks ? JSON.parse(JSON.stringify(o.extraLinks)) : [];
+  var L = (o && o.links) || {};
+
+  var h = "";
+  h += '<div class="sec-title">学生証カード</div>';
+  h += field("画像", '<input type="file" id="f-photo" accept="image/*"><div id="ph-prev" style="margin-top:8px">' +
+    (formPhoto ? '<img src="' + formPhoto + '" style="width:74px;height:94px;object-fit:cover;border-radius:4px;border:1px solid #ddd">' : "") +
+    "</div>", "スマホの写真フォルダから選択できます");
+  h += field("上部バーの色", '<input type="color" id="f-band" value="' + esc((o && o.bandColor) || "#b33a3a") + '">');
+  h += field("上部バー 左の文字", txt("f-bandL", o && o.bandTextL, "例：〇〇高等学校"));
+  h += field("上部バー 右の文字", txt("f-bandR", o && o.bandTextR, "例：学生証"), "空欄にすると非表示になります");
+
+  h += '<div class="sec-title">基本情報</div>';
+  h += field("氏名 <span style=\"color:#e53935\">*</span>", txt("f-name", o && o.name, "推しの名前"));
+  h += field("デビュー年月日", txt("f-debut", o && o.debutDate, "", "date"));
+
+  /* 誕生日：年は「不明」のままでも登録できる */
+  var b = bdOf(o);
+  var monthOpts = '<option value="">--</option>';
+  for (var mi = 1; mi <= 12; mi++) monthOpts += '<option value="' + mi + '"' + (b.m === mi ? " selected" : "") + ">" + mi + "月</option>";
+  var dayOpts = '<option value="">--</option>';
+  for (var di = 1; di <= 31; di++) dayOpts += '<option value="' + di + '"' + (b.d === di ? " selected" : "") + ">" + di + "日</option>";
+  h += field("誕生日",
+    '<div class="inline"><select id="f-bm">' + monthOpts + "</select>" +
+    '<select id="f-bdd">' + dayOpts + "</select></div>" +
+    '<div class="inline" style="margin-top:8px">' +
+    '<input type="text" id="f-by" inputmode="numeric" placeholder="生まれ年（例：2001）" value="' +
+    esc(b.y || "") + '" style="flex:1 1 auto">' +
+    '<label class="chk" style="margin:0;white-space:nowrap">' +
+    '<input type="checkbox" id="f-by-unknown"' + (b.y ? "" : " checked") + ">不明</label></div>",
+    "生まれ年は「不明」のままでも登録できます。登録した場合のみ「〇月〇日（〇歳）」と年齢が表示されます。");
+
+  h += field("身長",
+    '<div class="inline"><input type="text" id="f-h" inputmode="decimal" placeholder="例：188" value="' +
+    esc(o && o.height != null ? o.height : "") + '" style="flex:1 1 auto">' +
+    '<span style="font-weight:700;color:var(--text-sub)">cm</span></div>',
+    "数字のみ入力してください。表示は自動で「188cm」になります。");
+  h += field("所属グループ", txt("f-g", o && o.group, "例：〇〇プロジェクト"));
+  h += field("ファンマーク", txt("f-fm", o && o.fanMark, "例：🌸 / ⭐"));
+  h += field("カラーコード",
+    '<div class="inline"><input type="color" id="f-cc" value="' + esc((o && o.colorCode) || "#b33a3a") + '">' +
+    txt("f-cctext", (o && o.colorCode) || "#b33a3a", "#RRGGBB") + "</div>",
+    "カレンダーの予定色にも使われます");
+
+  h += '<div class="sec-title">SNS・リンク（空欄は非表示）</div>';
+  PLATFORMS.forEach(function (p) {
+    h += field(p.label, txt("f-l-" + p.key, L[p.key], "https://…", "url"));
+  });
+  h += '<div class="sec-title">その他のリンク</div><div id="extra-box"></div>' +
+    '<button class="btn sm" id="add-extra">＋ リンクを追加</button>';
+
+  h += '<div class="sec-title">自由項目</div><div id="custom-box"></div>' +
+    '<button class="btn sm" id="add-custom">＋ 項目を追加</button>';
+
+  h += '<button class="btn solid" id="save-oshi" style="margin-top:20px">保存する</button>';
+
+  openSheet(o ? "推しを編集" : "推しを追加", h);
+  drawKv();
+
+  el("f-photo").onchange = function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    readImage(f, function (data) {
+      formPhoto = data;
+      el("ph-prev").innerHTML = data
+        ? '<img src="' + data + '" style="width:74px;height:94px;object-fit:cover;border-radius:4px;border:1px solid #ddd">' : "";
+    });
+  };
+  el("f-cc").oninput = function () { el("f-cctext").value = el("f-cc").value; };
+  el("f-cctext").oninput = function () {
+    if (/^#[0-9a-f]{6}$/i.test(el("f-cctext").value)) el("f-cc").value = el("f-cctext").value;
+  };
+  /* 「不明」チェックで生まれ年を無効化 */
+  function syncYear() {
+    var un = el("f-by-unknown").checked;
+    el("f-by").disabled = un;
+    el("f-by").style.opacity = un ? ".45" : "1";
+    if (un) el("f-by").value = "";
+  }
+  el("f-by-unknown").onchange = syncYear;
+  el("f-by").oninput = function () { if (el("f-by").value) el("f-by-unknown").checked = false; };
+  syncYear();
+  el("add-extra").onclick = function () { formExtra.push({ label: "", url: "" }); drawKv(); };
+  el("add-custom").onclick = function () { formCustom.push({ label: "", value: "" }); drawKv(); };
+
+  el("save-oshi").onclick = function () {
+    var name = el("f-name").value.trim();
+    if (!name) { toast("氏名を入力してください"); return; }
+    collectKv();
+    var links = {};
+    PLATFORMS.forEach(function (p) {
+      var vv = el("f-l-" + p.key).value.trim();
+      if (vv) links[p.key] = normUrl(vv);
+    });
+    var yRaw = el("f-by-unknown").checked ? "" : el("f-by").value.replace(/[^\d]/g, "");
+    var yNum = yRaw ? parseInt(yRaw, 10) : null;
+    if (yNum && (yNum < 1900 || yNum > new Date().getFullYear())) { toast("生まれ年を確認してください"); return; }
+    var hNum = parseFloat(String(el("f-h").value).replace(/[^\d.]/g, ""));
+
+    var obj = {
+      id: o ? o.id : uid("o"),
+      name: name,
+      debutDate: el("f-debut").value,
+      birthday: {
+        y: yNum || null,
+        m: parseInt(el("f-bm").value, 10) || null,
+        d: parseInt(el("f-bdd").value, 10) || null
+      },
+      height: isFinite(hNum) ? hNum : null,
+      group: el("f-g").value.trim(),
+      fanMark: el("f-fm").value.trim(),
+      colorCode: el("f-cctext").value.trim() || el("f-cc").value,
+      photo: formPhoto,
+      bandColor: el("f-band").value,
+      bandTextL: el("f-bandL").value.trim(),
+      bandTextR: el("f-bandR").value.trim(),
+      links: links,
+      videos: (o && o.videos) || [],
+      extraLinks: formExtra.filter(function (x) { return x.url; }),
+      custom: formCustom.filter(function (x) { return x.label || x.value; })
+    };
+    if (o) {
+      for (var i = 0; i < state.oshi.length; i++) if (state.oshi[i].id === o.id) state.oshi[i] = obj;
+    } else {
+      state.oshi.push(obj);
+      active = { type: "oshi", id: obj.id };
+    }
+    save(); closeSheet(); render(); toast("保存しました");
+  };
+}
+
+function drawKv() {
+  var eb = el("extra-box"), cb = el("custom-box");
+  if (eb) {
+    eb.innerHTML = formExtra.map(function (x, i) {
+      return '<div class="kvrow"><input type="text" data-ek="' + i + '" placeholder="表示名" value="' + esc(x.label) + '">' +
+        '<input type="text" data-eu="' + i + '" placeholder="URL" value="' + esc(x.url) + '">' +
+        '<button data-erm="' + i + '">✕</button></div>';
+    }).join("") || '<div class="hintline">未設定</div>';
+    Array.prototype.forEach.call(eb.querySelectorAll("[data-erm]"), function (b) {
+      b.onclick = function () { collectKv(); formExtra.splice(+b.dataset.erm, 1); drawKv(); };
+    });
+  }
+  if (cb) {
+    cb.innerHTML = formCustom.map(function (x, i) {
+      return '<div class="kvrow"><input type="text" data-ck="' + i + '" placeholder="項目名" value="' + esc(x.label) + '">' +
+        '<input type="text" data-cv="' + i + '" placeholder="内容" value="' + esc(x.value) + '">' +
+        '<button data-crm="' + i + '">✕</button></div>';
+    }).join("") || '<div class="hintline">未設定</div>';
+    Array.prototype.forEach.call(cb.querySelectorAll("[data-crm]"), function (b) {
+      b.onclick = function () { collectKv(); formCustom.splice(+b.dataset.crm, 1); drawKv(); };
+    });
+  }
+}
+function collectKv() {
+  var body = el("sheet-body");
+  Array.prototype.forEach.call(body.querySelectorAll("[data-ek]"), function (i) { formExtra[+i.dataset.ek].label = i.value; });
+  Array.prototype.forEach.call(body.querySelectorAll("[data-eu]"), function (i) { formExtra[+i.dataset.eu].url = i.value; });
+  Array.prototype.forEach.call(body.querySelectorAll("[data-ck]"), function (i) { formCustom[+i.dataset.ck].label = i.value; });
+  Array.prototype.forEach.call(body.querySelectorAll("[data-cv]"), function (i) { formCustom[+i.dataset.cv].value = i.value; });
+}
+
+/* ---------------- 事務所フォーム ---------------- */
+function openJimushoForm(id) {
+  var j = id ? findJimusho(id) : null;
+  var h = "";
+  h += field("事務所名 <span style=\"color:#e53935\">*</span>", txt("j-name", j && j.name, "例：〇〇プロダクション"));
+  h += field("公式ホームページ", txt("j-site", j && j.site, "https://…", "url"));
+  h += field("公式オンラインショップ", txt("j-shop", j && j.shop, "https://…", "url"));
+  h += field("公式Twitter（X）", txt("j-tw", j && j.twitter, "https://x.com/…", "url"));
+  h += field("公式YouTube", txt("j-yt", j && j.youtube, "https://youtube.com/@…", "url"));
+  h += '<button class="btn solid" id="save-j" style="margin-top:20px">保存する</button>';
+  openSheet(j ? "事務所を編集" : "事務所を追加", h);
+
+  el("save-j").onclick = function () {
+    var name = el("j-name").value.trim();
+    if (!name) { toast("事務所名を入力してください"); return; }
+    var obj = {
+      id: j ? j.id : uid("j"),
+      name: name,
+      site: normUrl(el("j-site").value),
+      shop: normUrl(el("j-shop").value),
+      twitter: normUrl(el("j-tw").value),
+      youtube: normUrl(el("j-yt").value),
+      videos: (j && j.videos) || []
+    };
+    if (j) { for (var i = 0; i < state.jimusho.length; i++) if (state.jimusho[i].id === j.id) state.jimusho[i] = obj; }
+    else { state.jimusho.push(obj); active = { type: "jimusho", id: obj.id }; }
+    save(); closeSheet(); render(); toast("保存しました");
+  };
+}
+
+/* ---------------- 予定フォーム ---------------- */
+function timeOptions(sel) {
+  var h = '<option value="">指定しない</option>';
+  for (var hh = 0; hh < 24; hh++) {
+    for (var mm = 0; mm < 60; mm += 10) {
+      var v = String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0");
+      h += '<option value="' + v + '"' + (sel === v ? " selected" : "") + ">" + v + "</option>";
+    }
+  }
+  return h;
+}
+function openEventForm(evId, dateStr) {
+  var ev = null;
+  if (evId) for (var i = 0; i < state.events.length; i++) if (state.events[i].id === evId) ev = state.events[i];
+  var date = (ev && ev.date) || dateStr || todayYmd();
+
+  var ownerOpts = '<option value="">なし（その他）</option>';
+  state.oshi.forEach(function (o) {
+    var val = "oshi:" + o.id;
+    var cur = ev && ev.ownerType === "oshi" && ev.ownerId === o.id;
+    ownerOpts += '<option value="' + val + '"' + (cur ? " selected" : "") + ">推し／" + esc(o.name) + "</option>";
+  });
+  state.jimusho.forEach(function (j) {
+    var val = "jimusho:" + j.id;
+    var cur = ev && ev.ownerType === "jimusho" && ev.ownerId === j.id;
+    ownerOpts += '<option value="' + val + '"' + (cur ? " selected" : "") + ">事務所／" + esc(j.name) + "</option>";
+  });
+
+  var catOpts = state.categories.map(function (c) {
+    return '<option value="' + esc(c.id) + '"' + (ev && ev.categoryId === c.id ? " selected" : "") + ">" +
+      esc(c.icon) + " " + esc(c.name) + "</option>";
+  }).join("");
+
+  var h = "";
+  h += field("予定名 <span style=\"color:#e53935\">*</span>", txt("e-title", ev && ev.title, "例：〇〇ライブ"));
+  h += field("日付", txt("e-date", date, "", "date"));
+  h += field("時間（10分単位・任意）", '<select id="e-time">' + timeOptions(ev && ev.time) + "</select>");
+  h += field("カテゴリー", '<select id="e-cat">' + catOpts + "</select>");
+  h += field("関連する推し・事務所", '<select id="e-owner">' + ownerOpts + "</select>",
+    "推しを選ぶと、その推しのカラーコードが自動で使われます");
+  h += field("色を個別に指定する",
+    '<div class="inline"><input type="color" id="e-color" value="' + esc((ev && ev.color) || "#e57373") + '">' +
+    '<label class="chk" style="margin:0"><input type="checkbox" id="e-usecolor"' +
+    (ev && ev.color ? " checked" : "") + ">この色を使う</label></div>");
+  h += field("記念日にする",
+    '<label class="chk"><input type="checkbox" id="e-anniv"' + (ev && ev.isAnniversary ? " checked" : "") +
+    ">毎年この日に自動で表示する</label>");
+  h += field("メモ", '<textarea id="e-memo" placeholder="任意">' + esc((ev && ev.memo) || "") + "</textarea>");
+  h += '<button class="btn solid" id="save-ev" style="margin-top:16px">保存する</button>';
+  if (ev) h += '<button class="btn danger" id="del-ev">この予定を削除</button>';
+
+  openSheet(ev ? "予定を編集" : "予定を追加", h);
+
+  el("save-ev").onclick = function () {
+    var title = el("e-title").value.trim();
+    if (!title) { toast("予定名を入力してください"); return; }
+    var ow = el("e-owner").value.split(":");
+    var obj = {
+      id: ev ? ev.id : uid("e"),
+      title: title,
+      date: el("e-date").value || todayYmd(),
+      time: el("e-time").value,
+      categoryId: el("e-cat").value,
+      ownerType: ow[0] || "",
+      ownerId: ow[1] || "",
+      color: el("e-usecolor").checked ? el("e-color").value : "",
+      isAnniversary: el("e-anniv").checked,
+      memo: el("e-memo").value.trim()
+    };
+    if (ev) { for (var i = 0; i < state.events.length; i++) if (state.events[i].id === ev.id) state.events[i] = obj; }
+    else state.events.push(obj);
+    var p = obj.date.split("-");
+    calCursor = { y: +p[0], m: +p[1] };
+    save(); closeSheet(); render(); toast("保存しました");
+  };
+  var db = el("del-ev");
+  if (db) db.onclick = function () {
+    if (!confirm("この予定を削除しますか？")) return;
+    state.events = state.events.filter(function (x) { return x.id !== ev.id; });
+    save(); closeSheet(); render(); toast("削除しました");
+  };
+}
+
+/* ---------------- カテゴリー管理 ---------------- */
+var ICONS = ["🎤", "🎫", "🛍", "📺", "🎂", "🎉", "💿", "📀", "🎬", "📸", "✈", "🏟",
+             "📝", "⭐", "💐", "🍰", "🎮", "📣", "🔔", "❤", "🌸", "🎧", "🏆", "🚩"];
+
+function openCategoryManager() {
+  var h = '<div class="hint">タップすると編集できます。マーク（アイコン）は一覧から選ぶほか、' +
+          '好きな絵文字・記号・文字を直接入力することもできます。</div>';
+  h += '<div id="cat-list"></div>';
+  h += '<button class="btn solid" id="c-new" style="margin-top:14px">＋ カテゴリーを追加</button>';
+  openSheet("カテゴリー設定", h);
+  drawCats();
+
+  el("c-new").onclick = function () { openCategoryEditor(null); };
+
+  function drawCats() {
+    el("cat-list").innerHTML = state.categories.map(function (c) {
+      var used = state.events.filter(function (e) { return e.categoryId === c.id; }).length;
+      return '<div class="catrow" data-ed="' + esc(c.id) + '">' +
+        '<span class="sw" style="background:' + esc(c.color) + '"></span>' +
+        "<span>" + esc(c.icon) + "</span><span>" + esc(c.name) + "</span>" +
+        '<span style="color:#c4c4c4;font-size:10.5px;margin-left:auto">' + used + "件</span>" +
+        '<button class="x" data-rm="' + esc(c.id) + '" style="margin-left:6px">✕</button></div>';
+    }).join("");
+
+    Array.prototype.forEach.call(el("cat-list").querySelectorAll("[data-ed]"), function (row) {
+      row.onclick = function () { openCategoryEditor(row.dataset.ed); };
+    });
+    Array.prototype.forEach.call(el("cat-list").querySelectorAll("[data-rm]"), function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        if (state.categories.length <= 1) { toast("最低1つは必要です"); return; }
+        if (!confirm("このカテゴリーを削除しますか？\n使用中の予定は他のカテゴリーへ移動します。")) return;
+        var fallback = state.categories.filter(function (x) { return x.id !== b.dataset.rm; })[0];
+        state.events.forEach(function (ev) { if (ev.categoryId === b.dataset.rm) ev.categoryId = fallback.id; });
+        state.categories = state.categories.filter(function (x) { return x.id !== b.dataset.rm; });
+        save(); drawCats(); toast("削除しました");
+      };
+    });
+  }
+  window.__redrawCats = drawCats;
+}
+
+function openCategoryEditor(id) {
+  var c = id ? findCat(id) : null;
+  var picked = c ? c.icon : ICONS[0];
+
+  var h = field("カテゴリー名 <span style=\"color:#e53935\">*</span>",
+    txt("ce-name", c && c.name, "例：舞台・イベント"));
+  h += field("色", '<div class="inline"><input type="color" id="ce-color" value="' +
+    esc((c && c.color) || "#e57373") + '"><span class="hintline" style="margin:0">' +
+    'カレンダー上の予定の色になります</span></div>');
+  h += field("マーク（自由入力）",
+    '<div class="inline"><input type="text" id="ce-icon" maxlength="4" value="' + esc(picked) +
+    '" style="flex:0 0 74px;text-align:center;font-size:20px">' +
+    '<span class="hintline" style="margin:0">好きな絵文字・記号を入力できます</span></div>' +
+    '<div class="iconpick" id="ce-icons" style="margin-top:9px">' +
+    ICONS.map(function (i) {
+      return '<button data-i="' + esc(i) + '"' + (i === picked ? ' class="on"' : "") + ">" + i + "</button>";
+    }).join("") + "</div>");
+  h += '<button class="btn solid" id="ce-save" style="margin-top:16px">' + (c ? "保存する" : "追加する") + "</button>";
+  h += '<button class="btn sm" id="ce-back">戻る</button>';
+
+  openSheet(c ? "カテゴリーを編集" : "カテゴリーを追加", h);
+
+  Array.prototype.forEach.call(el("ce-icons").querySelectorAll("button"), function (b) {
+    b.onclick = function () {
+      el("ce-icon").value = b.dataset.i;
+      Array.prototype.forEach.call(el("ce-icons").querySelectorAll("button"), function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+    };
+  });
+  el("ce-back").onclick = openCategoryManager;
+  el("ce-save").onclick = function () {
+    var n = el("ce-name").value.trim();
+    if (!n) { toast("カテゴリー名を入力してください"); return; }
+    var icon = el("ce-icon").value.trim() || "•";
+    if (c) {
+      c.name = n; c.color = el("ce-color").value; c.icon = icon;
+    } else {
+      state.categories.push({ id: uid("c"), name: n, kind: "other", color: el("ce-color").value, icon: icon });
+    }
+    save();
+    openCategoryManager();
+    toast(c ? "保存しました" : "追加しました");
+  };
+}
+
+/* ---------------- カウントダウン（追加・編集） ---------------- */
+function findCountdown(id) {
+  for (var i = 0; i < state.countdowns.length; i++) if (state.countdowns[i].id === id) return state.countdowns[i];
+  return null;
+}
+function openCountdownForm(id) {
+  var c = id ? findCountdown(id) : null;
+  var h = "";
+  h += field("表示名 <span style=\"color:#e53935\">*</span>", txt("d-title", c && c.title, "例：〇〇ライブ"),
+    "「〇〇まであと△日」の〇〇にあたる部分です");
+  h += field("対象日", txt("d-date", (c && c.targetDate) || todayYmd(), "", "date"));
+  h += field("外枠の色",
+    '<div class="inline"><input type="color" id="d-color" value="' + esc((c && c.borderColor) || "#b33a3a") + '">' +
+    '<span class="hintline" style="margin:0">枠内の背景は白で統一されます</span></div>');
+  h += field("毎年繰り返す",
+    '<label class="chk"><input type="checkbox" id="d-yearly"' + (c && c.yearly ? " checked" : "") +
+    ">記念日として毎年カウントする</label>");
+  h += '<button class="btn solid" id="d-save" style="margin-top:16px">' + (c ? "保存する" : "追加する") + "</button>";
+  if (c) h += '<button class="btn danger" id="d-del">このカウントダウンを削除</button>';
+
+  openSheet(c ? "カウントダウンを編集" : "カウントダウンを追加", h);
+
+  el("d-save").onclick = function () {
+    var t = el("d-title").value.trim();
+    if (!t) { toast("表示名を入力してください"); return; }
+    if (c) {
+      c.title = t;
+      c.targetDate = el("d-date").value || todayYmd();
+      c.borderColor = el("d-color").value;
+      c.yearly = el("d-yearly").checked;
+    } else {
+      state.countdowns.push({
+        id: uid("d"), title: t, targetDate: el("d-date").value || todayYmd(),
+        borderColor: el("d-color").value, yearly: el("d-yearly").checked
+      });
+    }
+    save(); closeSheet(); render(); toast(c ? "保存しました" : "追加しました");
+  };
+  var db = el("d-del");
+  if (db) db.onclick = function () {
+    if (!confirm("このカウントダウンを削除しますか？")) return;
+    state.countdowns = state.countdowns.filter(function (x) { return x.id !== c.id; });
+    save(); closeSheet(); render(); toast("削除しました");
+  };
+}
+
+/* ---------------- YouTube動画の貼り付け ---------------- */
+function openVideoForm(type, ownerId) {
+  var h = field("YouTubeのリンク <span style=\"color:#e53935\">*</span>",
+    '<textarea id="v-url" placeholder="https://www.youtube.com/watch?v=…&#10;複数行に分けて貼れば、まとめて追加できます"></textarea>',
+    "通常の動画・ライブ・Shorts・youtu.be の短縮URLに対応しています。" +
+    "サムネイル・タイトル・公開日時は自動で取得します（公開日時の取得には⚙設定のAPIキーが必要です）。");
+  h += '<button class="btn solid" id="v-save">追加する</button>';
+  openSheet("YouTube動画を追加", h);
+
+  el("v-save").onclick = function () {
+    var owner = ownerVideos(type, ownerId);
+    if (!owner) return;
+    var lines = el("v-url").value.split(/[\s,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    var added = 0, bad = 0;
+    lines.forEach(function (u) {
+      var vid = youtubeVideoId(u);
+      if (!vid) { bad++; return; }
+      if (owner.videos.some(function (x) { return x.id === vid; })) return;
+      owner.videos.unshift({ id: vid, url: ytWatch(vid), title: "", thumb: ytThumb(vid), date: "", live: false });
+      added++;
+    });
+    if (!added) { toast(bad ? "リンクを認識できませんでした" : "すでに追加済みです"); return; }
+    save(); closeSheet(); render();
+    toast(added + "件追加しました" + (bad ? "（" + bad + "件は認識できず）" : ""));
+  };
+}
+
+/* ---------------- 設定 ---------------- */
+function openSettings() {
+  var h = "";
+  h += field("YouTube Data API キー", txt("s-yt", state.settings.ytKey, "AIza…"),
+    "Google Cloud Console で取得（無料枠：1日10,000クォータ）。未入力でもリンク表示・動画の追加は動作します。");
+
+  h += '<button class="btn solid" id="s-save">設定を保存</button>';
+  h += '<div class="sec-title">データ管理</div>';
+  h += '<div class="btn-row"><button class="btn sm" id="s-export">バックアップを書き出す</button>' +
+       '<button class="btn sm" id="s-import">読み込む</button></div>';
+  h += '<input type="file" id="s-file" accept="application/json" style="display:none">';
+  h += '<div class="hint">データはこの端末のブラウザ内にのみ保存されます。機種変更時は書き出したJSONを読み込んでください。</div>';
+  h += '<button class="btn danger" id="s-reset" style="margin-top:14px">すべてのデータを削除</button>';
+  openSheet("設定", h);
+
+  el("s-save").onclick = function () {
+    state.settings.ytKey = el("s-yt").value.trim();
+    save(); closeSheet(); render(); toast("保存しました");
+  };
+  el("s-export").onclick = function () {
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "oshikatsu_backup_" + todayYmd() + ".json";
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  };
+  el("s-import").onclick = function () { el("s-file").click(); };
+  el("s-file").onchange = function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var d = JSON.parse(fr.result);
+        if (!d.oshi) throw new Error("bad");
+        if (!d.settings) d.settings = { ytKey: "" };
+        migrate(d);
+        state = d; save(); closeSheet(); active = { type: "all", id: null }; render(); toast("読み込みました");
+      } catch (err) { toast("読み込めませんでした"); }
+    };
+    fr.readAsText(f);
+  };
+  el("s-reset").onclick = function () {
+    if (!confirm("すべてのデータを削除します。元に戻せません。よろしいですか？")) return;
+    localStorage.removeItem(STORE_KEY);
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    save(); closeSheet(); active = { type: "all", id: null }; render(); toast("削除しました");
+  };
+}
+
+/* =========================================================
+   ルーティング / 初期化
+   ========================================================= */
+function render() {
+  // 存在しないタブを選択している場合はメインへ戻す
+  if (active.type === "oshi" && !findOshi(active.id)) active = { type: "all", id: null };
+  if (active.type === "jimusho" && !findJimusho(active.id)) active = { type: "all", id: null };
+
+  renderTabs();
+  el("view").scrollTop = 0;
+  if (active.type === "all") viewAll();
+  else if (active.type === "oshi") viewOshi(active.id);
+  else if (active.type === "jimusho") viewJimusho(active.id);
+  else viewCalendar();
+}
+
+el("btn-settings").onclick = openSettings;
+el("sheet-close").onclick = closeSheet;
+el("modal").addEventListener("click", function (e) { if (e.target.id === "modal") closeSheet(); });
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
+
+render();
+
+</script>
+</body>
+</html>
